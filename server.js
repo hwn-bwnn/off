@@ -46,10 +46,6 @@ const PACKAGES = {
 
 /* ================================================================
  *  CẤU HÌNH GAME (dùng chung cho ccccc.html và admin.html)
- *  - maintenance: true  -> hiển thị "đang bảo trì" ở trang chọn game
- *  - url: link iframe của game
- *  - tables: bàn dự đoán; feed = null nghĩa là chưa có nguồn dữ liệu
- *  - hasVi: true -> kèm 3 vị dự đoán (dành cho Sicbo)
  * ================================================================ */
 const GAMES = {
   lc79: {
@@ -123,6 +119,7 @@ function adminGameList() {
     tables: Object.entries(g.tables || {}).map(([k, t]) => ({ key: k, label: t.label }))
   }));
 }
+
 /* ================================================================
  *  XÁC THỰC ADMIN
  * ================================================================ */
@@ -350,91 +347,63 @@ function deleteKeyByCode(keyCode) {
   return false;
 }
 /* ================================================================
- *  BẢNG MẪU CẦU & THUẬT TOÁN ENSEMBLE 4 EXPERT
+ *  PATTERN DATABASE & CẤU HÌNH THUẬT TOÁN NÂNG CẤP
  * ================================================================ */
-const PATTERN_TABLE = {
-  // ---- 1 khối (bệt) ----
-  "2":          [  1.45, "DAO" ],
-  "3":          [  2.15, "THEO"],
-  "4":          [  3.10, "DAO" ],
-  "5":          [  3.85, "DAO" ],
+const PATTERN_DATABASE = {
+  // CẦU ĐƠN GIẢN
+  "1-1":        { patterns: ["tx", "xt"],                     weight: 1.0 },
+  "bet_2":      { patterns: ["tt", "xx"],                     weight: 1.1 },
+  "bet_3":      { patterns: ["ttt", "xxx"],                   weight: 1.3 },
+  "bet_4":      { patterns: ["tttt", "xxxx"],                 weight: 1.4 },
+  "bet_5":      { patterns: ["ttttt", "xxxxx"],               weight: 1.5 },
+  "bet_6":      { patterns: ["tttttt", "xxxxxx"],             weight: 1.6 },
+  "2-2":        { patterns: ["ttxx", "xxtt"],                 weight: 1.2 },
+  "3-3":        { patterns: ["tttxxx", "xxxttt"],             weight: 1.3 },
+  "4-4":        { patterns: ["ttttxxxx", "xxxxtttt"],         weight: 1.3 },
+  "5-5":        { patterns: ["tttttxxxxx", "xxxxxttttt"],     weight: 1.2 },
 
-  // ---- 2 khối ----
-  "1-1":        [  2.40, "DAO" ],
-  "1-2":        [  1.85, "THEO"],
-  "1-3":        [  1.35, "THEO"],
-  "1-4":        [  1.10, "THEO"],
-  "2-1":        [  1.65, "DAO" ],
-  "2-2":        [  2.30, "THEO"],
-  "3-1":        [  2.55, "DAO" ],
-  "3-2":        [  2.40, "THEO"],
-  "4-2":        [  1.95, "DAO" ],
-  "5-3":        [  4.80, "THEO"],
-  "5-4":        [  4.50, "THEO"],
+  // CẦU PHỨC TẠP
+  "1-2-1":      { patterns: ["txxxt", "xtttx"],               weight: 1.4 },
+  "2-1-2":      { patterns: ["ttxtt", "xxtxx"],               weight: 1.4 },
+  "1-2-3":      { patterns: ["txxttt", "xttxxx"],             weight: 1.2 },
+  "3-2-3":      { patterns: ["tttxttt", "xxxtxxx"],           weight: 1.3 },
+  "4-2-4":      { patterns: ["ttttxxtttt", "xxxxttxxxx"],     weight: 1.2 },
+  "3-1-3":      { patterns: ["tttxttt", "xxxtxxx"],           weight: 1.3 },
+  "1-3-1":      { patterns: ["txtttx", "xtxxxt"],             weight: 1.3 },
+  "2-3-2":      { patterns: ["ttxxtt", "xxttxx"],             weight: 1.3 },
+  "3-4-3":      { patterns: ["tttxxxxttt", "xxxttttxxx"],     weight: 1.2 },
 
-  // ---- 3 khối ----
-  "1-1-1":      [  3.10, "THEO"],
-  "1-1-2":      [  2.50, "DAO" ],
-  "1-1-3":      [  2.35, "THEO"],
-  "1-2-1":      [  2.20, "THEO"],
-  "1-2-2":      [  2.65, "DAO" ],
-  "1-3-1":      [  3.50, "DAO" ],
-  "1-3-2":      [  2.75, "THEO"],
-  "1-5-3":      [  5.40, "THEO"],
-  "1-5-4":      [  5.10, "THEO"],
-  "2-1-1":      [  2.45, "DAO" ],
-  "2-1-2":      [  2.10, "DAO" ],
-  "2-2-1":      [  2.85, "THEO"],
-  "2-3-2":      [  2.90, "THEO"],
-  "2-3-3":      [  3.50, "THEO"],
-  "3-1-2":      [  2.30, "DAO" ],
-  "3-1-3":      [  2.15, "THEO"],
-  "4-2-3":      [  3.70, "DAO" ],
-  "4-2-4":      [  4.10, "DAO" ],
+  // ZIGZAG
+  "zigzag_2":   { patterns: ["txtx", "xtxt"],                 weight: 1.1 },
+  "zigzag_3":   { patterns: ["txtxt", "xtxtx"],               weight: 1.3 },
+  "zigzag_4":   { patterns: ["txtxtx", "xtxtxt"],             weight: 1.4 },
+  "zigzag_5":   { patterns: ["txtxtxt", "xtxtxtx"],           weight: 1.5 },
+  "zigzag_6":   { patterns: ["txtxtxtx", "txtxtxtxt"],        weight: 1.5 },
 
-  // ---- 4 khối ----
-  "1-1-1-1":    [  3.35, "THEO"],
-  "1-1-2-1":    [  2.25, "THEO"],
-  "1-2-1-1":    [  3.40, "DAO" ],
-  "1-2-1-2":    [  2.95, "DAO" ],
-  "1-2-3-4":    [  3.60, "THEO"],
-  "1-4-1-3":    [  4.90, "DAO" ],
-  "1-4-1-4":    [  4.90, "DAO" ],
-  "2-1-1-2":    [  2.85, "THEO"],
-  "2-1-1-3":    [  3.00, "THEO"],
-  "2-1-2-1":    [  4.75, "THEO"],
-  "2-1-2-3":    [  3.20, "THEO"],
-  "2-2-1-2":    [  5.10, "DAO" ],
-  "2-2-1-3":    [  4.95, "DAO" ],
-  "2-2-3-4":    [  3.15, "THEO"],
-  "3-1-1-3":    [  4.85, "THEO"],
-  "3-1-1-4":    [  4.05, "THEO"],
-  "4-1-1-4":    [  2.75, "DAO" ],
-  "4-2-1-3":    [  5.00, "THEO"],
-  "4-2-1-4":    [  5.30, "THEO"],
+  // CHU KỲ HỖN HỢP
+  "1-2-1-2":    { patterns: ["txxxtx", "xtttxt"],             weight: 1.3 },
+  "2-1-2-1":    { patterns: ["ttxttx", "xxtxxt"],             weight: 1.3 },
+  "1-1-2-2":    { patterns: ["txttxx", "xtxxxt"],             weight: 1.2 },
+  "2-2-1-1":    { patterns: ["ttxxtx", "xxttxx"],             weight: 1.2 },
+  "1-1-1-2":    { patterns: ["txttx", "xtxxt"],               weight: 1.2 },
 
-  // ---- 5 khối ----
-  "1-1-1-3-4":  [  2.60, "THEO"],
-  "1-1-2-1-1":  [  6.20, "DAO" ],
-  "1-1-2-1-4":  [  5.85, "DAO" ],
-  "1-1-3-1-3":  [  4.00, "THEO"],
-  "1-1-3-1-4":  [  3.65, "THEO"],
-  "1-2-1-1-2":  [  4.80, "THEO"],
-  "1-2-1-1-3":  [  4.35, "THEO"],
-  "1-3-1-1-3":  [  2.80, "THEO"],
-  "2-1-1-1-1":  [  2.65, "THEO"],
-  "2-1-1-1-2":  [  3.10, "THEO"]
+  // ĐỐI XỨNG
+  "symmetry_3": { patterns: ["ttxxtt", "xxttxx"],             weight: 1.3 },
+  "symmetry_4": { patterns: ["tttxxxttt", "xxxxttxxx"],       weight: 1.4 }
 };
 
-const RUN_LONG = 7;
+const LENGTH_WEIGHT = { 2: 1.2, 3: 1.3, 4: 1.2, 5: 1.1, 6: 1.0, 7: 1.0, 8: 0.9 };
 
-const W_PATTERN  = 1.05;
-const W_MARKOV   = 0.90;
-const W_REGIME   = 0.65;
-const W_BALANCE  = 0.50;
-
-const CONF_MIN = 0.50;
-const CONF_MAX = 0.59;
+const DEFAULT_ALGO_CONFIG = {
+  lookback: 15,
+  temperature: 0.8,
+  halfLife: 5,
+  fuzzyThreshold: 0.6,
+  mismatchPenalty: 0.15,
+  priorStrength: 10,
+  ensembleWeights: { pattern: 0.5, markov: 0.2, runLength: 0.3 },
+  platt: { a: 1, b: 0 }
+};
 
 function normSide(r) {
   if (r == null) return null;
@@ -448,163 +417,339 @@ function normSide(r) {
 const labelSide = s => s === "TAI" ? "TÀI" : "XỈU";
 const opposite  = s => s === "TAI" ? "XIU" : "TAI";
 
-function judge(predict, actual) {
-  const p = normSide(predict);
+function judge(predictSide, actual) {
+  const p = normSide(predictSide);
   const a = normSide(actual);
   if (!p || !a) return null;
   return p === a;
 }
 
-function splitBlocks(seq) {
-  const blocks = [];
-  let cur = 1;
-  for (let i = 1; i < seq.length; i++) {
-    if (seq[i] === seq[i - 1]) cur++;
-    else { blocks.push(cur); cur = 1; }
-  }
-  blocks.push(cur);
-  return { blocks, lastSide: seq[seq.length - 1] };
+function clamp(val, min, max) {
+  return Math.min(max, Math.max(min, val));
 }
 
-function matchPattern(blocks, pattern) {
-  const k = pattern.length;
-  if (blocks.length < k) return null;
-  const r = blocks[blocks.length - 1];
-  const ak = pattern[k - 1];
-  if (r > ak) return null;
-  for (let i = 0; i < k - 1; i++) {
-    if (blocks[blocks.length - 1 - (k - 1 - i)] !== pattern[i]) return null;
+function sigmoid(x) {
+  if (x >= 0) {
+    const z = Math.exp(-x);
+    return 1 / (1 + z);
   }
-  return { prediction: r < ak ? "keep" : "flip" };
+  const z = Math.exp(x);
+  return z / (1 + z);
 }
 
-function expertPattern(sessions) {
-  const seq = sessions.map(x => (normSide(x.result) === "TAI" ? "B" : "T"));
-  const { blocks, lastSide } = splitBlocks(seq);
-  const lastResult = lastSide === "B" ? "TAI" : "XIU";
-  const streak = blocks[blocks.length - 1];
+function getPatternGroup(name) {
+  if (name.startsWith("bet_")) return "bet";
+  if (name.startsWith("zigzag_")) return "zigzag";
+  if (name.startsWith("symmetry_")) return "symmetry";
+  return "complex";
+}
 
-  let keepW = 0, flipW = 0;
-  const matched = [];
+function getLengthWeight(len) {
+  if (LENGTH_WEIGHT[len] !== undefined) return LENGTH_WEIGHT[len];
+  if (len < 2) return 1.0;
+  return 0.9;
+}
 
-  for (const [key, [weight, duDoan]] of Object.entries(PATTERN_TABLE)) {
-    if (weight <= 0) continue;
-    const pattern = key.split("-").map(Number);
+// [1] FUZZY MATCHING
+function computeFuzzySimilarity(subSeq, pattern, mismatchPenalty) {
+  const len = pattern.length;
+  if (len === 0 || subSeq.length !== len) return 0;
+  let matches = 0;
+  for (let i = 0; i < len; i++) {
+    if (subSeq[i] === pattern[i]) matches++;
+  }
+  const mismatches = len - matches;
+  return Math.max(0, (matches - mismatchPenalty * mismatches) / len);
+}
 
-    if (pattern.length === 1) {
-      if (streak !== pattern[0]) continue;
-    } else if (!matchPattern(blocks, pattern)) {
-      continue;
+// [4] BAYESIAN WEIGHT
+function computeBayesianWeight(baseWeight, patternState, priorStrength) {
+  if (!patternState || typeof patternState.alpha !== "number" || typeof patternState.beta !== "number") {
+    return clamp(baseWeight, 0.3, 2.0);
+  }
+  const alpha = Math.max(0, patternState.alpha);
+  const beta = Math.max(0, patternState.beta);
+  const total = alpha + beta;
+  if (total <= 0) return clamp(baseWeight, 0.3, 2.0);
+
+  const smoothedHitRate = alpha / total;
+  const sampleConfidence = total / (total + priorStrength);
+  const bayesWeight = smoothedHitRate * 2 * sampleConfidence + baseWeight * (1 - sampleConfidence);
+  return clamp(bayesWeight, 0.3, 2.0);
+}
+
+// [5] REGIME DETECTION (trên 20 phiên gần nhất)
+function detectRegime(charSeq) {
+  const recent = charSeq.slice(-20);
+  const n = recent.length;
+  if (n < 2) {
+    return {
+      regime: "mixed",
+      regimeStrength: 0.5,
+      currentRun: n,
+      multipliers: { bet: 1.0, zigzag: 1.0, complex: 1.0, symmetry: 1.0 }
+    };
+  }
+
+  let sameCount = 0;
+  for (let i = 1; i < n; i++) {
+    if (recent[i] === recent[i - 1]) sameCount++;
+  }
+  const streakRatio = sameCount / (n - 1);
+  const alternateRatio = 1 - streakRatio;
+
+  let currentRun = 1;
+  for (let i = charSeq.length - 1; i > 0; i--) {
+    if (charSeq[i] === charSeq[i - 1]) currentRun++;
+    else break;
+  }
+
+  if (streakRatio > 0.65) {
+    return {
+      regime: "streak",
+      regimeStrength: streakRatio,
+      currentRun,
+      multipliers: { bet: 1.4, zigzag: 0.6, complex: 1.0, symmetry: 1.0 }
+    };
+  }
+  if (alternateRatio > 0.65) {
+    return {
+      regime: "alternate",
+      regimeStrength: alternateRatio,
+      currentRun,
+      multipliers: { bet: 0.5, zigzag: 1.5, complex: 1.2, symmetry: 1.3 }
+    };
+  }
+  return {
+    regime: "mixed",
+    regimeStrength: Math.max(streakRatio, alternateRatio),
+    currentRun,
+    multipliers: { bet: 1.0, zigzag: 1.0, complex: 1.0, symmetry: 1.0 }
+  };
+}
+
+// [1] + [2] + [3] + [4] + [5] PATTERN EXPERT
+function runPatternExpert(charSeq, regimeInfo, cfg, patternStates) {
+  const windowSeq = charSeq.slice(-cfg.lookback);
+  const winLen = windowSeq.length;
+  const lastChar = charSeq[charSeq.length - 1];
+  const lastSide = lastChar === "t" ? "TAI" : "XIU";
+
+  const matchedCandidates = [];
+
+  for (const [name, meta] of Object.entries(PATTERN_DATABASE)) {
+    const group = getPatternGroup(name);
+    const regimeMult = regimeInfo.multipliers[group] ?? 1.0;
+    const state = patternStates ? patternStates[name] : null;
+    const effWeight = computeBayesianWeight(meta.weight, state, cfg.priorStrength);
+
+    for (const pat of meta.patterns) {
+      const pLen = pat.length;
+      if (pLen > winLen) continue;
+
+      const lWeight = getLengthWeight(pLen);
+      const isBet = name.startsWith("bet_");
+      const predSide = isBet ? lastSide : opposite(lastSide);
+
+      // Sliding window trên đuôi chuỗi (distance = số phiên từ vị trí khớp đến hiện tại)
+      for (let endIdx = winLen; endIdx >= pLen; endIdx--) {
+        const startIdx = endIdx - pLen;
+        const distance = winLen - endIdx;
+        const subStr = windowSeq.slice(startIdx, endIdx);
+
+        const similarity = computeFuzzySimilarity(subStr, pat, cfg.mismatchPenalty);
+        if (similarity < cfg.fuzzyThreshold) continue;
+
+        // [2] TIME-DECAY SCORING + [5] REGIME MULTIPLIER
+        const decay = Math.pow(0.5, distance / cfg.halfLife);
+        const score = effWeight * lWeight * similarity * decay * 2 * regimeMult;
+
+        matchedCandidates.push({
+          name,
+          pattern: pat,
+          prediction: predSide,
+          score,
+          similarity
+        });
+      }
+    }
+  }
+
+  // [3] SOFTMAX VOTE (trừ maxScore để tránh tràn số mũ Math.exp)
+  let pT = 0.5;
+  let pX = 0.5;
+
+  if (matchedCandidates.length > 0) {
+    const T = Math.max(0.05, cfg.temperature);
+    const maxScore = matchedCandidates.reduce((m, c) => (c.score > m ? c.score : m), -Infinity);
+    let sumExpT = 0;
+    let sumExpX = 0;
+
+    for (const c of matchedCandidates) {
+      const w = Math.exp((c.score - maxScore) / T);
+      if (c.prediction === "TAI") sumExpT += w;
+      else sumExpX += w;
     }
 
-    const vote = duDoan === "THEO" ? "keep" : "flip";
-    if (vote === "keep") keepW += weight; else flipW += weight;
-    matched.push({ name: pattern.length === 1 ? `bệt-${pattern[0]}` : key, weight, vote });
-  }
-
-  if (matched.length === 0) return { scoreT: 0, scoreX: 0, matched };
-
-  const damp = Math.sqrt(matched.length);
-  const keepS = (keepW / damp) * W_PATTERN * 0.5;
-  const flipS = (flipW / damp) * W_PATTERN * 0.5;
-
-  let scoreT = 0, scoreX = 0;
-  if (lastResult === "TAI") { scoreT += keepS; scoreX += flipS; }
-  else                      { scoreX += keepS; scoreT += flipS; }
-  return { scoreT, scoreX, matched };
-}
-
-function markovProb(seq, order, minCount, prior) {
-  if (seq.length <= order) return null;
-  const ctx = seq.slice(-order).join("");
-  let n = 0, t = 0;
-  for (let i = order; i < seq.length; i++) {
-    let same = true;
-    for (let j = 0; j < order; j++) {
-      if (seq[i - order + j] !== seq[seq.length - order + j]) { same = false; break; }
+    const totalExp = sumExpT + sumExpX;
+    if (totalExp > 0) {
+      pT = sumExpT / totalExp;
+      pX = sumExpX / totalExp;
     }
-    if (!same) continue;
-    n++;
-    if (seq[i] === "TAI") t++;
   }
-  if (n < minCount) return null;
-  return { pTai: (t + prior) / (n + 2 * prior), n, ctx };
+
+  const topPatterns = matchedCandidates
+    .slice()
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map(item => ({
+      name: item.name,
+      pattern: item.pattern,
+      prediction: item.prediction,
+      score: Number(item.score.toFixed(4)),
+      similarity: Number(item.similarity.toFixed(4))
+    }));
+
+  return { pT, pX, topPatterns };
 }
 
-function expertMarkov(sessions, window = 200) {
-  const seq = sessions.slice(-window).map(x => normSide(x.result));
-  if (seq.length < 8) return { scoreT: 0, scoreX: 0, matched: [] };
+// [6.2] MARKOV EXPERT (order-1, Laplace +1 trên toàn history)
+function runMarkovExpert(charSeq) {
+  if (charSeq.length < 2) {
+    return { pT: 0.5, pX: 0.5 };
+  }
+  const lastChar = charSeq[charSeq.length - 1];
+  let countToT = 0;
+  let countToX = 0;
 
-  const m = markovProb(seq, 2, 10, 3) || markovProb(seq, 1, 8, 3);
-  if (!m) return { scoreT: 0, scoreX: 0, matched: [] };
+  for (let i = 0; i < charSeq.length - 1; i++) {
+    if (charSeq[i] === lastChar) {
+      if (charSeq[i + 1] === "t") countToT++;
+      else if (charSeq[i + 1] === "x") countToX++;
+    }
+  }
 
-  const edge = (m.pTai - 0.5) * 2;
-  const w = Math.abs(edge) * W_MARKOV;
+  // Laplace smoothing prior +1
+  const pT = (countToT + 1) / (countToT + countToX + 2);
+  const pX = 1 - pT;
+  return { pT, pX };
+}
+
+// [6.3] RUN-LENGTH EXPERT
+function runRunLengthExpert(charSeq, currentRun) {
+  const lastChar = charSeq[charSeq.length - 1];
+  const streakSide = lastChar === "t" ? "TAI" : "XIU";
+
+  let probFollow = 0.5;
+  if (currentRun >= 4) probFollow = 0.65;
+  else if (currentRun === 3) probFollow = 0.58;
+
+  if (streakSide === "TAI") {
+    return { pT: probFollow, pX: 1 - probFollow };
+  }
+  return { pT: 1 - probFollow, pX: probFollow };
+}
+
+/**
+ * Hàm phân tích cầu chính — tương thích cả input mảng sessions hoặc chuỗi 't'/'x'
+ * @param {Array|string} inputSessions - Mảng session [{result}] (cũ->mới) hoặc chuỗi 'txttx...'
+ * @param {object} brainOrOptions - Có thể truyền brain object của feed hoặc { config, patternStates }
+ */
+function analyzeSequence(inputSessions, brainOrOptions = {}) {
+  const userCfg = (brainOrOptions && brainOrOptions.config) || {};
+  const patternStates = (brainOrOptions && (brainOrOptions.patternStates || brainOrOptions.patterns)) || null;
+
+  const cfg = {
+    ...DEFAULT_ALGO_CONFIG,
+    ...userCfg,
+    ensembleWeights: {
+      ...DEFAULT_ALGO_CONFIG.ensembleWeights,
+      ...(userCfg.ensembleWeights || {})
+    },
+    platt: {
+      ...DEFAULT_ALGO_CONFIG.platt,
+      ...(userCfg.platt || {})
+    }
+  };
+
+  let charSeq = "";
+  if (typeof inputSessions === "string") {
+    charSeq = inputSessions.toLowerCase().replace(/[^tx]/g, "");
+  } else if (Array.isArray(inputSessions)) {
+    for (const s of inputSessions) {
+      const side = normSide(typeof s === "string" ? s : s?.result);
+      if (side === "TAI") charSeq += "t";
+      else if (side === "XIU") charSeq += "x";
+    }
+  }
+
+  if (charSeq.length === 0) {
+    return {
+      prediction: "TAI",
+      probability: 0.5,
+      confidence: 50,
+      regime: "mixed",
+      regimeStrength: 0.5,
+      currentRun: 0,
+      breakdown: {
+        pattern:   { pT: 0.5, pX: 0.5 },
+        markov:    { pT: 0.5, pX: 0.5 },
+        runLength: { pT: 0.5, pX: 0.5 }
+      },
+      topPatterns: []
+    };
+  }
+
+  // [5] Regime Detection
+  const regimeInfo = detectRegime(charSeq);
+
+  // [6] Ensemble 3 chuyên gia
+  const patternRes = runPatternExpert(charSeq, regimeInfo, cfg, patternStates);
+  const markovRes  = runMarkovExpert(charSeq);
+  const runRes     = runRunLengthExpert(charSeq, regimeInfo.currentRun);
+
+  const wP = cfg.ensembleWeights.pattern;
+  const wM = cfg.ensembleWeights.markov;
+  const wR = cfg.ensembleWeights.runLength;
+  const wSum = (wP + wM + wR) || 1;
+
+  const pT_final = (wP * patternRes.pT + wM * markovRes.pT + wR * runRes.pT) / wSum;
+  const pX_final = (wP * patternRes.pX + wM * markovRes.pX + wR * runRes.pX) / wSum;
+
+  const prediction = pT_final >= pX_final ? "TAI" : "XIU";
+  const rawProb = Math.max(pT_final, pX_final);
+
+  // [7] Platt Scaling Calibration (mặc định a=1, b=0 -> không đổi)
+  const a = Number.isFinite(cfg.platt.a) ? cfg.platt.a : 1;
+  const b = Number.isFinite(cfg.platt.b) ? cfg.platt.b : 0;
+  const calibratedProb = (a === 1 && b === 0) ? rawProb : sigmoid(a * rawProb + b);
+
   return {
-    scoreT: edge > 0 ? w : 0,
-    scoreX: edge < 0 ? w : 0,
-    matched: [{ name: `markov(${m.ctx}→, n=${m.n})`, weight: w, pTai: m.pTai }]
+    prediction,
+    probability: Number(rawProb.toFixed(4)),
+    confidence: Number((calibratedProb * 100).toFixed(2)),
+    regime: regimeInfo.regime,
+    regimeStrength: Number(regimeInfo.regimeStrength.toFixed(4)),
+    currentRun: regimeInfo.currentRun,
+    breakdown: {
+      pattern:   { pT: Number(patternRes.pT.toFixed(4)), pX: Number(patternRes.pX.toFixed(4)) },
+      markov:    { pT: Number(markovRes.pT.toFixed(4)),  pX: Number(markovRes.pX.toFixed(4))  },
+      runLength: { pT: Number(runRes.pT.toFixed(4)),     pX: Number(runRes.pX.toFixed(4))     }
+    },
+    topPatterns: patternRes.topPatterns
   };
 }
-
-function expertRegime(sessions, window = 12) {
-  const seq = sessions.slice(-(window + 1)).map(x => normSide(x.result));
-  if (seq.length < window + 1) return { scoreT: 0, scoreX: 0, matched: [] };
-
-  let switches = 0;
-  for (let i = 1; i < seq.length; i++) if (seq[i] !== seq[i - 1]) switches++;
-  const rate = switches / window;
-  const last = seq[seq.length - 1];
-
-  if (rate >= 0.5 && rate <= 0.7) return { scoreT: 0, scoreX: 0, matched: [] };
-
-  const side = rate > 0.7 ? opposite(last) : last;
-  const conf = Math.min(1, Math.abs(rate - 0.6) / 0.4);
-  const w = conf * W_REGIME;
-  return {
-    scoreT: side === "TAI" ? w : 0,
-    scoreX: side === "XIU" ? w : 0,
-    matched: [{ name: `regime(${(rate * 100).toFixed(0)}% đổi)`, weight: w, side }]
-  };
-}
-
-function expertBalance(sessions, window = 30) {
-  const seq = sessions.slice(-window).map(x => normSide(x.result));
-  if (seq.length < window) return { scoreT: 0, scoreX: 0, matched: [] };
-
-  const t = seq.filter(x => x === "TAI").length;
-  const bias = (t - (window - t)) / window;
-  if (Math.abs(bias) < 0.2) return { scoreT: 0, scoreX: 0, matched: [] };
-
-  const w = Math.min(1, (Math.abs(bias) - 0.2) / 0.4) * W_BALANCE;
-  return {
-    scoreT: bias < 0 ? w : 0,
-    scoreX: bias > 0 ? w : 0,
-    matched: [{ name: `balance-${window}`, weight: w, bias }]
-  };
-}
-
-function calibrate(diff, total) {
-  if (total < 1e-9) return CONF_MIN;
-  const raw = Math.min(1, diff / total / 0.6);
-  return CONF_MIN + raw * (CONF_MAX - CONF_MIN);
-}
-
 /* ================================================================
- *  BỘ NÃO CÓ TRỌNG SỐ  +  TỰ RESET KHI SAI LIÊN TIẾP
- *  - Mỗi chuyên gia (pattern / markov / regime / balance) có trọng số riêng.
- *  - Đúng thì trọng số của các expert đoán đúng được nâng lên,
- *    sai thì hạ xuống → bộ não tự thích nghi từng bàn.
- *  - Sai quá 5 phiên liên tiếp (>= 6) → reset toàn bộ trọng số về mặc định
- *    để tránh chuỗi thua kéo dài.
+ *  BỘ NÃO CÓ TRỌNG SỐ + TỰ RESET KHI SAI LIÊN TIẾP
  * ================================================================ */
-const BRAIN_DEFAULT = { pattern: 1, markov: 1, regime: 1, balance: 1 };
+const BRAIN_DEFAULT = { pattern: 1, markov: 1, runLength: 1 };
 const MAX_LOSE_STREAK = 5;
 const W_MAX = 1.85, W_MIN = 0.30;
 
 function newBrain() {
   return {
     weights: { ...BRAIN_DEFAULT },
+    patternStates: {},
     loseStreak: 0,
     winStreak: 0,
     bestWinStreak: 0,
@@ -618,16 +763,17 @@ function newBrain() {
 function ensureBrain(feed) {
   if (!feed.brain) feed.brain = newBrain();
   if (!feed.brain.weights) feed.brain.weights = { ...BRAIN_DEFAULT };
+  if (!feed.brain.patternStates) feed.brain.patternStates = {};
   for (const k of Object.keys(BRAIN_DEFAULT)) {
     if (typeof feed.brain.weights[k] !== "number") feed.brain.weights[k] = BRAIN_DEFAULT[k];
   }
   return feed.brain;
 }
 
-function pickOf(e) {
-  if (!e || (!e.scoreT && !e.scoreX)) return null;
-  if (e.scoreT === e.scoreX) return null;
-  return e.scoreT > e.scoreX ? "TAI" : "XIU";
+function pickFromBreakdown(sideObj) {
+  if (!sideObj || typeof sideObj.pT !== "number" || typeof sideObj.pX !== "number") return null;
+  if (Math.abs(sideObj.pT - sideObj.pX) < 1e-6) return null;
+  return sideObj.pT > sideObj.pX ? "TAI" : "XIU";
 }
 
 function resetBrain(feed, why) {
@@ -672,91 +818,74 @@ function learnBrain(feed, rec) {
 }
 
 function predict(sessions, brain) {
-  const w = (brain && brain.weights) || BRAIN_DEFAULT;
+  const bWeights = (brain && brain.weights) || BRAIN_DEFAULT;
+  const patternStates = (brain && brain.patternStates) || null;
 
-  if (sessions.length < MIN_SESSIONS) {
+  if (!sessions || sessions.length < MIN_SESSIONS) {
     return {
       prediction: "TAI",
+      probability: 0.5,
       confidence: 0.5,
+      confidencePercent: 50,
+      regime: "mixed",
+      regimeStrength: 0.5,
+      currentRun: 0,
+      breakdown: {
+        pattern:   { pT: 0.5, pX: 0.5 },
+        markov:    { pT: 0.5, pX: 0.5 },
+        runLength: { pT: 0.5, pX: 0.5 }
+      },
+      topPatterns: [],
       matchedPatterns: [],
       votes: {},
       reason: "Không đủ dữ liệu"
     };
   }
 
-  const seq = sessions.map(x => normSide(x.result));
-  let streak = 1;
-  for (let i = seq.length - 1; i > 0; i--) {
-    if (seq[i] === seq[i - 1]) streak++;
-    else break;
-  }
-  const lastSide = seq[seq.length - 1];
-
-  if (streak >= RUN_LONG) {
-    return {
-      prediction: lastSide,
-      confidence: 0.55,
-      matchedPatterns: [{ name: `bệt-${streak}`, weight: null, vote: "keep" }],
-      votes: { pattern: lastSide },
-      reason: `bệt dài (${streak}) — theo kết quả cũ`
-    };
-  }
-
-  const e1 = expertPattern(sessions);
-  const e2 = expertMarkov(sessions, 200);
-  const e3 = expertRegime(sessions, 12);
-  const e4 = expertBalance(sessions, 30);
-
-  const scoreT = e1.scoreT * w.pattern + e2.scoreT * w.markov + e3.scoreT * w.regime + e4.scoreT * w.balance;
-  const scoreX = e1.scoreX * w.pattern + e2.scoreX * w.markov + e3.scoreX * w.regime + e4.scoreX * w.balance;
-  const matched = [...e1.matched, ...e2.matched, ...e3.matched, ...e4.matched];
-
-  const votes = {
-    pattern: pickOf(e1),
-    markov:  pickOf(e2),
-    regime:  pickOf(e3),
-    balance: pickOf(e4)
+  // Kết hợp trọng số nền với trọng số thích nghi của bộ não
+  const ensembleWeights = {
+    pattern:   DEFAULT_ALGO_CONFIG.ensembleWeights.pattern   * (bWeights.pattern   ?? 1),
+    markov:    DEFAULT_ALGO_CONFIG.ensembleWeights.markov    * (bWeights.markov    ?? 1),
+    runLength: DEFAULT_ALGO_CONFIG.ensembleWeights.runLength * (bWeights.runLength ?? 1)
   };
 
-  const total = scoreT + scoreX;
+  const analysis = analyzeSequence(sessions, {
+    config: { ensembleWeights },
+    patternStates
+  });
 
-  if (total < 1e-9) {
-    return {
-      prediction: lastSide,
-      confidence: CONF_MIN,
-      matchedPatterns: matched,
-      votes,
-      reason: "Không có tín hiệu rõ — theo kết quả cũ"
-    };
-  }
+  const votes = {
+    pattern:   pickFromBreakdown(analysis.breakdown.pattern),
+    markov:    pickFromBreakdown(analysis.breakdown.markov),
+    runLength: pickFromBreakdown(analysis.breakdown.runLength)
+  };
 
-  const diff = scoreT - scoreX;
-  if (Math.abs(diff) < 0.08 * total) {
-    const pred = streak >= 3 ? lastSide : opposite(lastSide);
-    return {
-      prediction: pred,
-      confidence: CONF_MIN,
-      matchedPatterns: matched,
-      votes,
-      reason: `Gần hòa (T=${scoreT.toFixed(2)}, X=${scoreX.toFixed(2)}) — tie-break streak`
-    };
-  }
-
-  const prediction = diff > 0 ? "TAI" : "XIU";
-  const confidence = calibrate(Math.abs(diff), total);
+  const matchedPatterns = analysis.topPatterns.map(tp => ({
+    name: tp.name,
+    pattern: tp.pattern,
+    weight: tp.score,
+    similarity: tp.similarity,
+    vote: tp.prediction
+  }));
 
   return {
-    prediction,
-    confidence,
-    matchedPatterns: matched,
+    prediction: analysis.prediction,
+    probability: analysis.probability,
+    confidence: analysis.confidence / 100, // tương thích tỷ lệ [0..1] cho caller cũ
+    confidencePercent: analysis.confidence, // calibrated * 100
+    regime: analysis.regime,
+    regimeStrength: analysis.regimeStrength,
+    currentRun: analysis.currentRun,
+    breakdown: analysis.breakdown,
+    topPatterns: analysis.topPatterns,
+    matchedPatterns,
     votes,
-    reason: `T=${scoreT.toFixed(2)} | X=${scoreX.toFixed(2)} | ${matched.length} tín hiệu`
+    reason: `Regime=${analysis.regime}(run=${analysis.currentRun}) | pT=${analysis.breakdown.pattern.pT} | Top=${analysis.topPatterns[0]?.name || "none"}`
   };
 }
 
 /* ================================================================
  *  GỢI Ý 3 VỊ (SICBO) — tính theo phân phối xúc xắc + lịch sử thật
- *  Thay cho cách cũ (lấy tổng ít xuất hiện nhất = sai hướng).
  * ================================================================ */
 const DICE_SUM_THEORY = {
   3:1, 4:3, 5:6, 6:10, 7:15, 8:21, 9:25, 10:27,
@@ -767,7 +896,6 @@ function predictSicboVi(predictionSide, history) {
   const side = normSide(predictionSide) || "TAI";
   const pool = side === "TAI" ? [11, 12, 13, 14, 15, 16, 17] : [4, 5, 6, 7, 8, 9, 10];
 
-  // 1) tần suất tổng trong lịch sử thật (30 phiên gần nhất)
   const recent = (history || []).slice(0, 30);
   const histFreq = new Map();
   let histTotal = 0;
@@ -778,7 +906,6 @@ function predictSicboVi(predictionSide, history) {
     histTotal++;
   }
 
-  // 2) tần suất mặt xúc xắc (bias thực tế của bàn)
   const faceFreq = new Array(7).fill(0);
   let faceTotal = 0;
   for (const h of (history || []).slice(0, 60)) {
@@ -793,7 +920,6 @@ function predictSicboVi(predictionSide, history) {
     faceP[f] = faceTotal >= 30 ? (faceFreq[f] + 6) / (faceTotal + 36) : 1 / 6;
   }
 
-  // 3) phân phối tổng theo mặt thực tế (convolve 3 viên)
   const conv = new Map();
   for (let a = 1; a <= 6; a++)
     for (let b = 1; b <= 6; b++)
@@ -813,7 +939,7 @@ function predictSicboVi(predictionSide, history) {
   const ranked = [...pool].sort((a, b) => scoreOf(b) - scoreOf(a));
   const picked = ranked.slice(0, 3).sort((a, b) => a - b);
   return picked;
-}
+    }
 /* ================================================================
  *  CHUẨN HÓA & ĐỒNG BỘ DỮ LIỆU CÁC NGUỒN GAME
  * ================================================================ */
@@ -933,7 +1059,6 @@ function normalizeFeedData(data, mode = "hu") {
       result = normSide(item.resultTruyenThong);
     }
     if (!result && item.resultType !== undefined && item.resultType !== null) {
-      // Sunwin Sicbo: resultType 3 = TÀI, 4 = XỈU
       result = normSide(item.resultType === 3 || item.resultType === "3" ? "TAI"
                       : item.resultType === 4 || item.resultType === "4" ? "XIU" : null);
     }
@@ -1071,7 +1196,7 @@ const FEEDS = {
 };
 
 /* ================================================================
- *  LƯU TRẠNG THÁI BỘ NÃO RA ĐĨA (restart server không mất trí nhớ)
+ *  LƯU TRẠNG THÁI BỘ NÃO RA ĐĨA
  * ================================================================ */
 const STATE_FILE = path.join(__dirname, "brain-state.json");
 
@@ -1082,7 +1207,14 @@ function loadState() {
     for (const [key, val] of Object.entries(raw || {})) {
       const feed = FEEDS[key];
       if (!feed || !val) continue;
-      if (val.brain) feed.brain = { ...newBrain(), ...val.brain, weights: { ...BRAIN_DEFAULT, ...(val.brain.weights || {}) } };
+      if (val.brain) {
+        feed.brain = {
+          ...newBrain(),
+          ...val.brain,
+          weights: { ...BRAIN_DEFAULT, ...(val.brain.weights || {}) },
+          patternStates: val.brain.patternStates || {}
+        };
+      }
       if (Array.isArray(val.log)) feed.predictionLog = val.log.slice(-300);
     }
     console.log("💾 Đã nạp trạng thái bộ não từ brain-state.json");
@@ -1132,7 +1264,6 @@ function verifyPredictions(feed, history) {
     p.actual  = actual;
     p.correct = judge(p.predict, actual);
 
-    // chỉ học 1 lần cho mỗi phiên
     if (!wasResolved && p.correct !== null) {
       p.resolvedAt = Date.now();
       learnBrain(feed, p);
@@ -1140,18 +1271,12 @@ function verifyPredictions(feed, history) {
   }
 }
 
-/**
- * Backfill: khi server vừa khởi động, log dự đoán trống?
- * Chạy lại engine trên chính dữ liệu thật (chỉ dùng các phiên TRƯỚC phiên đó,
- * đúng như lúc chạy live) để lịch sử đúng/sai có sẵn ngay, không cần chờ.
- * Các dòng này đánh dấu backfill: true và KHÔNG dùng để dạy lại bộ não.
- */
 function backfillHistory(feed, max = 60) {
   if (!feed || feed.predictionLog.length) return;
   if (!feed.history || feed.history.length < MIN_SESSIONS + 1) return;
 
-  const chronological = [...feed.history].reverse(); // cũ → mới
-  const brain = { weights: { ...BRAIN_DEFAULT } };
+  const chronological = [...feed.history].reverse();
+  const brain = { weights: { ...BRAIN_DEFAULT }, patternStates: {} };
   const rows = [];
 
   for (let i = MIN_SESSIONS; i < chronological.length; i++) {
@@ -1163,7 +1288,7 @@ function backfillHistory(feed, max = 60) {
     rows.push({
       session:    target.session,
       predict:    normSide(r.prediction),
-      confidence: Math.round(r.confidence * 100),
+      confidence: Math.round(r.confidencePercent),
       reason:     r.reason,
       votes:      r.votes || {},
       actual,
@@ -1233,7 +1358,6 @@ async function fetchAllFeeds() {
   ensureAllPredictions();
 }
 
-// Chạy 24/24: mỗi phiên đều có dự đoán + nhận xét, kể cả không ai mở tool
 function ensureAllPredictions() {
   for (const feed of Object.values(FEEDS)) {
     try {
@@ -1247,7 +1371,6 @@ function ensureAllPredictions() {
 }
 
 function ensurePrediction(feed) {
-  // Luôn ghi dự đoán cho phiên kế tiếp — kể cả khi không có client nào mở tool.
   if (!feed || !feed.history || feed.history.length < MIN_SESSIONS) return null;
   const last = feed.history[0];
   if (!last) return null;
@@ -1261,7 +1384,7 @@ function ensurePrediction(feed) {
   if (!existed) {
     recordPrediction(feed.predictionLog, targetSession, {
       predict:    result.prediction,
-      confidence: Math.round(result.confidence * 100),
+      confidence: Math.round(result.confidencePercent),
       reason:     result.reason,
       votes:      result.votes
     });
@@ -1269,9 +1392,8 @@ function ensurePrediction(feed) {
 
   return { targetSession, result, brain, last, existed };
 }
-
-function buildResponse(feed, gameName) {
-  const { history, predictionLog } = feed;
+  function buildResponse(feed, gameName) {
+  const { history } = feed;
   const last = history[0];
 
   const info = ensurePrediction(feed) || {};
@@ -1285,7 +1407,17 @@ function buildResponse(feed, gameName) {
     "Ket Qua":        labelSide(normSide(last.result)),
     "Phien Hien Tai": targetSession,
     "Du Doan":        labelSide(result.prediction),
-    "Ti Le":          `${Math.round(result.confidence * 100)}%`
+    "Ti Le":          `${Math.round(result.confidencePercent)}%`,
+    "ChiTietThuatToan": {
+      prediction:     result.prediction,
+      probability:    result.probability,
+      confidence:     result.confidencePercent,
+      regime:         result.regime,
+      regimeStrength: result.regimeStrength,
+      currentRun:     result.currentRun,
+      breakdown:      result.breakdown,
+      topPatterns:    result.topPatterns
+    }
   };
 
   if (feed.hasVi) {
@@ -1545,7 +1677,6 @@ const start = async () => {
     process.exit(1);
   }
 
-  // Nạp dữ liệu sau khi server đã lên (không chặn thời gian khởi động)
   fetchAllFeeds();
 
   setInterval(fetchAllFeeds, 5000);
@@ -1559,7 +1690,7 @@ const start = async () => {
   }, 3000);
 
   console.log("\n╔══════════════════════════════════════════════════════════════╗");
-  console.log("║  TÀI XỈU HŨ & MD5 — ENSEMBLE 4 EXPERT + DETRIX KEY SYSTEM  ║");
+  console.log("║  TÀI XỈU HŨ & MD5 — ENSEMBLE 3 EXPERT + FUZZY BAYES ENGINE   ║");
   console.log("╠══════════════════════════════════════════════════════════════╣");
   console.log(`║  🚀 Server port: ${PORT}`);
   console.log("║  🌐 Trang chính: / -> ccccc.html                             ║");
@@ -1570,4 +1701,4 @@ const start = async () => {
 process.on("SIGINT", () => { saveState(); process.exit(0); });
 process.on("SIGTERM", () => { saveState(); process.exit(0); });
 
-start();
+start()
